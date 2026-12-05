@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>简谐振动的旋转矢量演示</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='%23060a16'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23ecc264'/%3E%3Cpath d='M12 3.5a8.5 8.5 0 0 1 8.5 8.5' stroke='%2363d7ff' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* ===== 基础 ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #060a16;
+  --bg-2: #0b1224;
+  --panel: rgba(146, 170, 216, 0.07);
+  --panel-strong: rgba(146, 170, 216, 0.12);
+  --line: rgba(164, 189, 238, 0.16);
+  --text: #e8edf7;
+  --text-dim: #8c96b0;
+  --gold: #ecc264;
+  --gold-soft: rgba(236, 194, 100, 0.16);
+  --cyan: #63d7ff;
+  --cyan-soft: rgba(99, 215, 255, 0.14);
+  --violet: #a08cff;
+  --violet-soft: rgba(160, 140, 255, 0.16);
+  --rose: #ff8fb3;
+  --radius: 18px;
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+}
+html, body { height: 100%; }
+body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.6;
+}
+
+/* ===== 背景 ===== */
+.bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #0d1730 0%, #060a16 55%, #04070f 100%); }
+.bg-image { position: absolute; inset: -4%; background: url("assets/星空背景.jpg") center/cover no-repeat; opacity: 0.55; filter: saturate(0.9) brightness(0.85); }
+.vignette { position: absolute; inset: 0; background: radial-gradient(120% 100% at 50% 42%, transparent 55%, rgba(2,4,10,0.75) 100%); }
+.stars { position: absolute; inset: 0; background-repeat: repeat; opacity: 0.7; }
+.stars-1 { background-image: radial-gradient(1px 1px at 20% 30%, #fff, transparent 55%), radial-gradient(1px 1px at 70% 60%, #cfe4ff, transparent 55%), radial-gradient(1.4px 1.4px at 45% 80%, #ffe9c2, transparent 55%); background-size: 240px 240px, 320px 320px, 280px 280px; animation: twinkle 7s ease-in-out infinite alternate; }
+.stars-2 { background-image: radial-gradient(1px 1px at 12% 66%, #fff, transparent 50%), radial-gradient(1.2px 1.2px at 84% 22%, #bcd6ff, transparent 50%), radial-gradient(1px 1px at 58% 42%, #fff, transparent 50%); background-size: 180px 180px, 260px 260px, 220px 220px; animation: twinkle 9s ease-in-out infinite alternate-reverse; }
+.stars-3 { background-image: radial-gradient(1.4px 1.4px at 30% 12%, #fff, transparent 52%), radial-gradient(1px 1px at 90% 80%, #e8f0ff, transparent 52%); background-size: 300px 300px, 380px 380px; animation: twinkle 11s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.35; } to { opacity: 0.85; } }
+
+/* ===== 顶层布局 ===== */
+.book {
+  position: fixed; inset: 0; z-index: 2;
+  perspective: 2400px;
+  perspective-origin: 50% 45%;
+}
+
+/* ===== 页面 ===== */
+.page {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 0.95s cubic-bezier(0.45, 0.05, 0.2, 1), opacity 0.5s ease;
+  will-change: transform, opacity;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.page.left { transform: rotateY(-180deg) translateZ(-2px); opacity: 0; z-index: 1; pointer-events: none; }
+.page.active { transform: rotateY(0deg) translateZ(0); opacity: 1; z-index: 2; }
+.page.right { transform: rotateY(180deg) translateZ(-2px); opacity: 0; z-index: 1; pointer-events: none; }
+.page-inner {
+  min-height: 100%;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  padding: 84px 8vw 120px;
+  max-width: 1180px; margin: 0 auto;
+}
+
+/* ===== 通用组件 ===== */
+h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; letter-spacing: 0.02em; }
+.hidden { display: none !important; }
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 13px; letter-spacing: 0.22em; color: var(--gold);
+  margin-bottom: 18px;
+}
+.eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--gold); opacity: 0.7; }
+
+/* ===== 第一页 ===== */
+.p1 { text-align: left; }
+.p1-title { font-size: clamp(38px, 7vw, 78px); line-height: 1.14; font-weight: 900; }
+.p1-title .accent { color: var(--gold); }
+.p1-sub { font-size: clamp(13px, 1.6vw, 16px); color: var(--text-dim); letter-spacing: 0.16em; margin-top: 16px; text-transform: uppercase; }
+.p1-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 42px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px 26px;
+  backdrop-filter: blur(8px);
+}
+.card h2 { font-size: 20px; margin-bottom: 14px; color: var(--text); }
+.card h2 .n { color: var(--gold); font-family: var(--font-sans); font-size: 13px; vertical-align: middle; margin-right: 8px; }
+.card p { color: var(--text-dim); font-size: 15px; margin-bottom: 10px; }
+.card p:last-child { margin-bottom: 0; }
+.card .formula-mini { display: inline-block; font-family: var(--font-serif); color: var(--cyan); font-size: 18px; margin-top: 4px; }
+.card ul { list-style: none; padding: 0; }
+.card li { color: var(--text-dim); font-size: 15px; padding: 6px 0 6px 22px; position: relative; }
+.card li::before { content: "✦"; position: absolute; left: 0; color: var(--gold); font-size: 12px; top: 8px; }
+.card li b { color: var(--text); font-weight: 600; }
+
+.voice-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-top: 34px;
+  padding: 13px 22px;
+  font-size: 15px; color: var(--text);
+  background: var(--gold-soft);
+  border: 1px solid rgba(236,194,100,0.4);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.25s, transform 0.15s, border-color 0.25s;
+}
+.voice-btn:hover { background: rgba(236,194,100,0.28); }
+.voice-btn:active { transform: scale(0.97); }
+.voice-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.voice-btn.playing .dot { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+.voice-btn.playing { border-color: var(--gold); background: rgba(236,194,100,0.3); }
+
+/* ===== 第二页 ===== */
+.p2 { padding-top: 70px; }
+.p2-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.p2-header h2 { font-size: 26px; }
+.tabs { display: flex; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px; }
+.tab {
+  padding: 9px 18px; border: none; border-radius: 999px;
+  font-size: 14px; color: var(--text-dim); background: transparent; cursor: pointer;
+  transition: all 0.22s;
+}
+.tab.active { background: var(--cyan-soft); color: var(--cyan); }
+.tab:hover:not(.active) { color: var(--text); }
+
+.p2-grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; }
+.formula-box {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 22px; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  backdrop-filter: blur(8px);
+}
+.formula-box .mode-name { font-size: 13px; letter-spacing: 0.14em; color: var(--text-dim); }
+.formula-box .formula { font-family: var(--font-serif); font-size: clamp(22px, 2.6vw, 30px); color: var(--cyan); font-weight: 700; }
+.formula-box .formula .gold { color: var(--gold); }
+.formula-box .formula .violet { color: var(--violet); }
+.formula-box .note { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
+
+.canvas-box {
+  background: rgba(5,9,20,0.55); border: 1px solid var(--line); border-radius: var(--radius);
+  position: relative; min-height: 300px; overflow: hidden;
+}
+.canvas-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.sliders { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.slider-row {
+  display: grid; grid-template-columns: 52px 1fr auto;
+  align-items: center; gap: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 10px 16px 10px 12px;
+  transition: border-color 0.25s, background 0.25s;
+}
+.slider-row:hover { background: var(--panel-strong); }
+.slider-row .avatar {
+  width: 52px; height: 52px; border-radius: 50%;
+  object-fit: cover; object-position: 50% 20%;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--line);
+}
+.slider-mid { display: flex; flex-direction: column; gap: 5px; }
+.slider-mid .top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.slider-mid .name { font-size: 14px; font-weight: 600; }
+.slider-mid .name small { color: var(--text-dim); font-weight: 400; margin-left: 6px; font-size: 12px; }
+.slider-mid .value { font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--gold); font-size: 14px; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 4px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--cyan) 0%, var(--cyan) var(--fill, 50%), rgba(140,150,180,0.25) var(--fill, 50%));
+  outline: none; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--gold);
+  border: 3px solid #0b1224;
+  box-shadow: 0 0 0 1px var(--gold), 0 0 12px rgba(236,194,100,0.6);
+  cursor: grab;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--gold); border: 3px solid #0b1224;
+  box-shadow: 0 0 0 1px var(--gold), 0 0 12px rgba(236,194,100,0.6);
+  cursor: grab;
+}
+.slider-row .mini-voice {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--panel-strong); border: 1px solid var(--line);
+  color: var(--text); cursor: pointer; font-size: 15px;
+  transition: all 0.2s;
+}
+.slider-row .mini-voice:hover { border-color: var(--gold); color: var(--gold); }
+.slider-row .mini-voice.playing { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+
+/* ===== 第三页 ===== */
+.p3 { text-align: center; }
+.p3-title { font-size: clamp(34px, 6vw, 64px); margin-bottom: 8px; }
+.p3-sub { color: var(--text-dim); letter-spacing: 0.2em; font-size: 13px; margin-bottom: 38px; }
+.p3-list { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto 40px; text-align: left; }
+.p3-item {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+}
+.p3-item .ic { width: 22px; height: 22px; flex: none; margin-top: 3px; color: var(--gold); }
+.p3-item p { font-size: 15px; color: var(--text-dim); }
+.p3-item p b { color: var(--text); }
+.p3-item a { color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(99,215,255,0.4); }
+.p3-item a:hover { color: #a7e8ff; }
+
+/* ===== 导航 ===== */
+.nav { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 16px; }
+.nav-btn {
+  padding: 11px 24px; border-radius: 999px;
+  font-size: 14px; color: var(--text); background: var(--panel-strong);
+  border: 1px solid var(--line); cursor: pointer;
+  transition: all 0.22s; backdrop-filter: blur(8px);
+}
+.nav-btn:hover { border-color: var(--gold); color: var(--gold); }
+.nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.dots { display: flex; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(140,150,180,0.35); transition: all 0.3s; }
+.dot.active { background: var(--gold); width: 22px; border-radius: 999px; }
+
+/* ===== 音频控制条 ===== */
+.audio-bar { position: fixed; top: 18px; right: 20px; z-index: 30; display: flex; align-items: center; gap: 10px; }
+.audio-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(8,12,24,0.7); border: 1px solid var(--line);
+  border-radius: 999px; padding: 7px 12px; backdrop-filter: blur(10px);
+}
+.audio-chip .lbl { font-size: 12px; color: var(--text-dim); letter-spacing: 0.08em; }
+.chip-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--panel-strong); color: var(--text); cursor: pointer; font-size: 14px;
+  display: grid; place-items: center; transition: all 0.2s;
+}
+.chip-btn:hover { border-color: var(--gold); color: var(--gold); }
+.chip-btn.on { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+.vol-wrap { display: flex; align-items: center; gap: 6px; }
+.vol-wrap input[type="range"] { width: 72px; }
+
+/* ===== 响应式 ===== */
+@media (max-width: 820px) {
+  .page-inner { padding: 76px 18px 130px; }
+  .p1-cards { grid-template-columns: 1fr; }
+  .p2-grid { grid-template-columns: 1fr; }
+  .formula-box { order: 1; }
+  .canvas-box { order: 2; min-height: 260px; }
+  .p2-header { flex-direction: column; align-items: flex-start; }
+  .audio-bar { top: 12px; right: 12px; gap: 6px; }
+  .vol-wrap input[type="range"] { width: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page { transition: opacity 0.3s ease; }
+  .stars { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="bg-image"></div>
+  <div class="stars stars-1"></div>
+  <div class="stars stars-2"></div>
+  <div class="stars stars-3"></div>
+  <div class="vignette"></div>
+</div>
+
+<!-- 全局音频控制 -->
+<div class="audio-bar">
+  <div class="audio-chip">
+    <span class="lbl">语音</span>
+    <button id="voiceMaster" class="chip-btn on" title="开启/关闭全部语音" aria-label="全部语音开关">声</button>
+  </div>
+  <div class="audio-chip">
+    <span class="lbl">BGM</span>
+    <button id="bgmPlay" class="chip-btn" title="播放/停止背景音乐" aria-label="背景音乐开关">♪</button>
+    <div class="vol-wrap">
+      <span class="lbl">音量</span>
+      <input type="range" id="bgmVolume" min="0" max="100" value="45" aria-label="背景音乐音量">
+    </div>
+  </div>
+</div>
+
+<!-- 翻页容器 -->
+<main class="book" id="book">
+  <!-- 第一页：标题与原理 -->
+  <section class="page active" data-page="1" aria-label="第一页">
+    <div class="page-inner p1">
+      <span class="eyebrow">简谐运动 · 旋转矢量法</span>
+      <h1 class="p1-title">简谐振动的<br><span class="accent">旋转矢量</span>演示</h1>
+      <p class="p1-sub">Simple Harmonic Motion · Rotating Vector</p>
+      <div class="p1-cards">
+        <div class="card">
+          <h2><span class="n">01</span>什么是简谐振动</h2>
+          <p>物体在回复力作用下，离开平衡位置的位移随时间按余弦（或正弦）规律变化。回复力总是指向平衡位置，且大小与位移成正比。</p>
+          <p class="formula-mini">F = −kx</p>
+        </div>
+        <div class="card">
+          <h2><span class="n">02</span>旋转矢量法</h2>
+          <p>把简谐振动看作一个<b>匀速圆周运动</b>在坐标轴上的投影，从而把振动问题转化为旋转问题。</p>
+          <ul>
+            <li><b>矢量长度</b> — 振幅 A</li>
+            <li><b>旋转角速度</b> — 角频率 ω</li>
+            <li><b>起始角度</b> — 初相位 φ</li>
+          </ul>
+        </div>
+      </div>
+      <button class="voice-btn" data-voice="p1_intro"><span class="dot"></span>播放原理介绍</button>
+    </div>
+  </section>
+
+  <!-- 第二页：演示动画 -->
+  <section class="page right" data-page="2" aria-label="第二页">
+    <div class="page-inner p2">
+      <div class="p2-header">
+        <h2>实验演示</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-mode="disp" role="tab">位移 x</button>
+          <button class="tab" data-mode="vel" role="tab">速度 v</button>
+          <button class="tab" data-mode="acc" role="tab">加速度 a</button>
+        </div>
+      </div>
+      <div class="p2-grid">
+        <div class="formula-box">
+          <span class="mode-name" id="modeName">位移 · Displacement</span>
+          <div class="formula" id="formula">x(t) = <span class="gold">A</span>·cos(<span class="violet">ω</span>t + <span class="gold">φ</span>)</div>
+          <p class="note" id="formulaNote">旋转矢量在 x 轴上的投影即为位移随时间的变化。拖动下方滑块，观察曲线与旋转矢量的实时变化。</p>
+        </div>
+        <div class="canvas-box">
+          <canvas id="animCanvas"></canvas>
+        </div>
+      </div>
+      <div class="sliders">
+        <div class="slider-row" data-param="A">
+          <img class="avatar" src="assets/pic_bigHerta.png" alt="bigHerta">
+          <div class="slider-mid">
+            <div class="top">
+              <span class="name">振幅 A<small>bigHerta</small></span>
+              <span class="value" id="valA">1.0</span>
+            </div>
+            <input type="range" id="sliderA" min="0.2" max="2.0" step="0.05" value="1.0" aria-label="振幅">
+          </div>
+          <button class="mini-voice" data-voice="A" title="播放讲解" aria-label="播放振幅讲解">▶</button>
+        </div>
+        <div class="slider-row" data-param="w">
+          <img class="avatar" src="assets/pic_Dr.Ratio.png" alt="Dr.Ratio">
+          <div class="slider-mid">
+            <div class="top">
+              <span class="name">角频率 ω<small>Dr.Ratio</small></span>
+              <span class="value" id="valW">2.0</span>
+            </div>
+            <input type="range" id="sliderW" min="0.5" max="4.0" step="0.1" value="2.0" aria-label="角频率">
+          </div>
+          <button class="mini-voice" data-voice="w" title="播放讲解" aria-label="播放角频率讲解">▶</button>
+        </div>
+        <div class="slider-row" data-param="phi">
+          <img class="avatar" src="assets/pic_RuanMei.png" alt="RuanMei">
+          <div class="slider-mid">
+            <div class="top">
+              <span class="name">初相位 φ<small>RuanMei</small></span>
+              <span class="value" id="valPhi">0.0</span>
+            </div>
+            <input type="range" id="sliderPhi" min="-3.14" max="3.14" step="0.1" value="0" aria-label="初相位">
+          </div>
+          <button class="mini-voice" data-voice="phi" title="播放讲解" aria-label="播放初相位讲解">▶</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第三页：致谢 -->
+  <section class="page right" data-page="3" aria-label="第三页">
+    <div class="page-inner p3">
+      <h2 class="p3-title">致谢</h2>
+      <p class="p3-sub">THANKS</p>
+      <div class="p3-list">
+        <div class="p3-item">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg>
+          <p>本演示中部分内容与素材来源于网络，仅用于学习交流；<b>如涉侵权，请联系删除</b>。</p>
+        </div>
+        <div class="p3-item">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z"/><circle cx="12" cy="11" r="2.6"/></svg>
+          <p><b>感谢观看</b>，希望这组旋转矢量演示能帮助你理解简谐振动。</p>
+        </div>
+        <div class="p3-item">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>
+          <p><b>素材与工具致谢</b>：语音克隆项目 <b>VoiceStudio</b>、<b>OmniVoice</b> 引擎、背景音乐《太空漫步》（HOYO-MiX）及角色配音素材提供者。</p>
+        </div>
+        <div class="p3-item">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 0 1 6 0c0 3-3 4-3 6"/><circle cx="12" cy="18" r="0.5" fill="currentColor"/></svg>
+          <p><b>源码</b>：完整代码已开源至 GitHub —— <a href="https://github.com/gloglogaga/my-physics-demo" target="_blank" rel="noopener">github.com/gloglogaga/my-physics-demo</a></p>
+        </div>
+      </div>
+      <button class="voice-btn" data-voice="p3_thanks"><span class="dot"></span>播放致谢</button>
+    </div>
+  </section>
+</main>
+
+<!-- 导航 -->
+<nav class="nav">
+  <button class="nav-btn" id="prevBtn" disabled>← 上一页</button>
+  <div class="dots" id="dots">
+    <span class="dot active"></span><span class="dot"></span><span class="dot"></span>
+  </div>
+  <button class="nav-btn" id="nextBtn">下一页 →</button>
+</nav>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ===== 语音资源映射 ===== */
+  var VOICES = {
+    p1_intro: "assets/voice_p1_intro.mp3",
+    p3_thanks: "assets/voice_p3_thanks.mp3",
+    A_disp: "assets/voice_A_disp.mp3",
+    A_vel: "assets/voice_A_vel.mp3",
+    A_acc: "assets/voice_A_acc.mp3",
+    w_disp: "assets/voice_w_disp.mp3",
+    w_vel: "assets/voice_w_vel.mp3",
+    w_acc: "assets/voice_w_acc.mp3",
+    phi_disp: "assets/voice_phi_disp.mp3",
+    phi_vel: "assets/voice_phi_vel.mp3",
+    phi_acc: "assets/voice_phi_acc.mp3"
+  };
+
+  /* ===== 状态 ===== */
+  var currentPage = 1;
+  var totalPages = 3;
+  var mode = "disp";            // disp | vel | acc
+  var params = { A: 1.0, w: 2.0, phi: 0.0 };
+  var voiceEnabled = true;
+  var currentVoice = null;      // 当前语音 Audio
+  var currentVoiceKey = null;
+
+  /* ===== DOM ===== */
+  var book = document.getElementById("book");
+  var pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var dots = Array.prototype.slice.call(document.querySelectorAll("#dots .dot"));
+
+  /* ===== 翻页 ===== */
+  function renderPages() {
+    pages.forEach(function (p) {
+      var idx = parseInt(p.getAttribute("data-page"), 10);
+      p.classList.remove("left", "active", "right");
+      if (idx < currentPage) p.classList.add("left");
+      else if (idx === currentPage) p.classList.add("active");
+      else p.classList.add("right");
+    });
+    dots.forEach(function (d, i) {
+      d.classList.toggle("active", i === currentPage - 1);
+    });
+    prevBtn.disabled = currentPage === 1;
+    nextBtn.disabled = currentPage === totalPages;
+  }
+  function goTo(n) {
+    if (n < 1 || n > totalPages) return;
+    currentPage = n;
+    renderPages();
+  }
+  prevBtn.addEventListener("click", function () { goTo(currentPage - 1); });
+  nextBtn.addEventListener("click", function () { goTo(currentPage + 1); });
+
+  /* ===== 音频：单条语音互斥 ===== */
+  function stopVoice() {
+    if (currentVoice) {
+      try { currentVoice.pause(); currentVoice.currentTime = 0; } catch (e) {}
+      currentVoice = null;
+    }
+    currentVoiceKey = null;
+    refreshVoiceButtons();
+  }
+  function playVoice(key) {
+    if (!voiceEnabled) return;
+    var url = VOICES[key];
+    if (!url) return;
+    stopVoice();
+    var a = new Audio(url);
+    a.dataset.key = key;
+    currentVoice = a;
+    currentVoiceKey = key;
+    a.addEventListener("ended", function () {
+      if (currentVoice === a) { currentVoice = null; currentVoiceKey = null; refreshVoiceButtons(); }
+    });
+    a.addEventListener("error", function () {
+      if (currentVoice === a) { currentVoice = null; currentVoiceKey = null; refreshVoiceButtons(); }
+    });
+    a.play().catch(function () {});
+    refreshVoiceButtons();
+  }
+  function resolveVoiceKey(key) {
+    if (key === "A" || key === "w" || key === "phi") return key + "_" + mode;
+    return key;
+  }
+  function toggleVoice(key) {
+    var k = resolveVoiceKey(key);
+    if (currentVoiceKey === k && currentVoice && !currentVoice.paused) { stopVoice(); }
+    else { playVoice(k); }
+  }
+  function refreshVoiceButtons() {
+    document.querySelectorAll("[data-voice]").forEach(function (btn) {
+      var k = resolveVoiceKey(btn.getAttribute("data-voice"));
+      btn.classList.toggle("playing", currentVoiceKey === k && currentVoice && !currentVoice.paused);
+    });
+  }
+  document.querySelectorAll("[data-voice]").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      toggleVoice(btn.getAttribute("data-voice"));
+    });
+  });
+
+  /* ===== 语音总开关 ===== */
+  var voiceMaster = document.getElementById("voiceMaster");
+  voiceMaster.addEventListener("click", function () {
+    voiceEnabled = !voiceEnabled;
+    voiceMaster.classList.toggle("on", voiceEnabled);
+    if (!voiceEnabled) stopVoice();
+  });
+
+  /* ===== BGM ===== */
+  var bgm = new Audio("assets/bgm.mp3");
+  bgm.loop = true;
+  bgm.volume = 0.45;
+  var bgmShouldPlay = true;
+  var bgmPlayBtn = document.getElementById("bgmPlay");
+  var bgmVolume = document.getElementById("bgmVolume");
+  function syncBgmBtn() { bgmPlayBtn.classList.toggle("on", bgmShouldPlay); }
+  function startBgm() {
+    if (bgmShouldPlay) { bgm.play().catch(function () {}); }
+  }
+  bgm.play().catch(function () {});
+  var unlock = function () {
+    startBgm();
+    document.removeEventListener("pointerdown", unlock);
+    document.removeEventListener("keydown", unlock);
+  };
+  document.addEventListener("pointerdown", unlock);
+  document.addEventListener("keydown", unlock);
+  bgmPlayBtn.addEventListener("click", function () {
+    bgmShouldPlay = !bgmShouldPlay;
+    if (bgmShouldPlay) { bgm.play().catch(function () {}); }
+    else { bgm.pause(); }
+    syncBgmBtn();
+  });
+  bgmVolume.addEventListener("input", function () { bgm.volume = bgmVolume.value / 100; });
+  syncBgmBtn();
+
+  /* ===== 滑块 ===== */
+  var sliderA = document.getElementById("sliderA");
+  var sliderW = document.getElementById("sliderW");
+  var sliderPhi = document.getElementById("sliderPhi");
+  var valA = document.getElementById("valA");
+  var valW = document.getElementById("valW");
+  var valPhi = document.getElementById("valPhi");
+  var voiceLast = {};
+
+  function setFill(input) {
+    var min = parseFloat(input.min), max = parseFloat(input.max), v = parseFloat(input.value);
+    var pct = ((v - min) / (max - min)) * 100;
+    input.style.setProperty("--fill", pct + "%");
+  }
+  function triggerParamVoice(param) {
+    if (!voiceEnabled) return;
+    var key = param + "_" + mode;
+    var now = Date.now();
+    if (voiceLast[key] && now - voiceLast[key] < 1500) return;
+    voiceLast[key] = now;
+    playVoice(key);
+  }
+  function onSlider(param, input, display, fmt) {
+    return function () {
+      var v = parseFloat(input.value);
+      params[param] = v;
+      display.textContent = fmt(v);
+      setFill(input);
+      if (param === "phi") { t = 0; }   // 改变初相位：动画从头开始重画
+      triggerParamVoice(param);
+    };
+  }
+  sliderA.addEventListener("input", onSlider("A", sliderA, valA, function (v) { return v.toFixed(2); }));
+  sliderW.addEventListener("input", onSlider("w", sliderW, valW, function (v) { return v.toFixed(1); }));
+  sliderPhi.addEventListener("input", onSlider("phi", sliderPhi, valPhi, function (v) {
+    var deg = Math.round(v * 180 / Math.PI);
+    return v.toFixed(1) + " (" + deg + "°)";
+  }));
+  [sliderA, sliderW, sliderPhi].forEach(setFill);
+
+  /* ===== 选项卡 ===== */
+  var formulaEl = document.getElementById("formula");
+  var formulaNote = document.getElementById("formulaNote");
+  var modeName = document.getElementById("modeName");
+  var MODES = {
+    disp: {
+      name: "位移 · Displacement",
+      html: 'x(t) = <span class="gold">A</span>·cos(<span class="violet">ω</span>t + <span class="gold">φ</span>)',
+      note: "旋转矢量在坐标轴上的投影即位移。拖动滑块，观察曲线与旋转矢量的实时变化。",
+      k: 0,
+      yMax: 2.0
+    },
+    vel: {
+      name: "速度 · Velocity",
+      html: 'v(t) = −<span class="gold">A</span><span class="violet">ω</span>·sin(<span class="violet">ω</span>t + <span class="gold">φ</span>)',
+      note: "速度是位移的一阶导数，相位超前位移 π/2，幅值变为 Aω。",
+      k: 1,
+      yMax: 4.0
+    },
+    acc: {
+      name: "加速度 · Acceleration",
+      html: 'a(t) = −<span class="gold">A</span><span class="violet">ω</span>²·cos(<span class="violet">ω</span>t + <span class="gold">φ</span>)',
+      note: "加速度是位移的二阶导数，相位与位移相反，幅值变为 Aω²。",
+      k: 2,
+      yMax: 8.0
+    }
+  };
+  document.querySelectorAll(".tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("active"); });
+      tab.classList.add("active");
+      mode = tab.getAttribute("data-mode");
+      var m = MODES[mode];
+      modeName.textContent = m.name;
+      formulaEl.innerHTML = m.html;
+      formulaNote.textContent = m.note;
+    });
+  });
+
+  /* ===== Canvas 动画 ===== */
+  var canvas = document.getElementById("animCanvas");
+  var ctx = canvas.getContext("2d");
+  var t = 0;
+  var last = performance.now();
+
+  function resize() {
+    var dpr = window.devicePixelRatio || 1;
+    var box = canvas.parentElement;
+    var w = box.clientWidth, h = box.clientHeight;
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas._w = w; canvas._h = h;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function drawVectorDiagram(cx, cy, R, A, w, phi, k) {
+    var th = w * t + phi;
+    var dispLen = R * (A / 2.0);       // 位移振幅，兼作参考圆半径
+    var axis = R * 1.3;                // 坐标轴范围，给 Aω / Aω² 留出空间
+
+    // 参考圆（位移矢量的轨迹圆）
+    ctx.strokeStyle = "rgba(164,189,238,0.28)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, dispLen, 0, Math.PI * 2); ctx.stroke();
+    // 十字轴
+    ctx.strokeStyle = "rgba(164,189,238,0.16)";
+    ctx.beginPath();
+    ctx.moveTo(cx - axis, cy); ctx.lineTo(cx + axis, cy);
+    ctx.moveTo(cx, cy - axis); ctx.lineTo(cx, cy + axis);
+    ctx.stroke();
+
+    function drawPhasor(len, angle, color, width, label) {
+      var px = cx + len * Math.cos(angle);
+      var py = cy - len * Math.sin(angle);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+      // 投影到 x 轴的竖直虚线
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = color; ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, cy); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.setLineDash([]);
+      if (label) {
+        ctx.fillStyle = color;
+        ctx.font = "12px sans-serif";
+        ctx.fillText(label, px + 7, py - 7);
+      }
+      return px;
+    }
+
+    if (k === 0) {
+      drawPhasor(dispLen, th, "#ecc264", 2.2, "A");
+    } else if (k === 1) {
+      // 位移（金色）与速度（青色）相位差 90°：|v| = Aω
+      drawPhasor(dispLen, th, "rgba(236,194,100,0.4)", 1.6, "A");
+      var lenV = Math.max(6, Math.min(R * 1.25, R * (A * w) / 2.0));
+      drawPhasor(lenV, th + Math.PI / 2, "#63d7ff", 2.2, "Aω");
+    } else {
+      // 位移（金色）与加速度（紫色）相位差 180°：|a| = Aω²
+      drawPhasor(dispLen, th, "rgba(236,194,100,0.4)", 1.6, "A");
+      var lenA = Math.max(6, Math.min(R * 1.25, R * (A * w * w) / 2.0));
+      drawPhasor(lenA, th + Math.PI, "#a08cff", 2.2, "Aω²");
+    }
+
+    // 中心点
+    ctx.fillStyle = "rgba(232,237,247,0.7)";
+    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function valueAt(tt) {
+    var k = MODES[mode].k;
+    var A = params.A, w = params.w, phi = params.phi;
+    return A * Math.pow(w, k) * Math.cos(w * tt + phi + k * Math.PI / 2);
+  }
+
+  function drawWave(cx, cy, W, H) {
+    var w = params.w;
+    var T = (2 * Math.PI) / w;
+    var win = T;                       // 一个周期：左转一周 = 右运动一个周期
+    var yMax = MODES[mode].yMax;       // 固定纵向刻度，让 A、ω 的影响可见
+    var midY = cy;
+    var N = 240;
+
+    // 网格
+    ctx.strokeStyle = "rgba(164,189,238,0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, midY); ctx.lineTo(cx + W, midY); ctx.stroke();
+
+    var colors = { disp: "#ecc264", vel: "#63d7ff", acc: "#a08cff" };
+    var tNow = t;
+    // 渐进绘制：未满一个周期时，从 t=0 向右生长；满一个周期后滚动
+    var tStart = tNow <= win ? 0 : (tNow - win);
+    var frac = Math.min(1, (tNow - tStart) / win);
+    var drawN = Math.max(2, Math.round(N * frac));
+
+    ctx.strokeStyle = colors[mode];
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (var i = 0; i <= drawN; i++) {
+      var tt = tStart + (i / N) * win;
+      var val = valueAt(tt);
+      var px = cx + (i / N) * W;
+      var norm = val / yMax;
+      norm = Math.max(-1, Math.min(1, norm));   // 超出刻度时封顶，避免冲出画面
+      var py = midY - norm * (H * 0.4);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // 当前值点（渐进阶段位于曲线端点，滚动阶段固定右端）
+    var curVal = valueAt(tNow);
+    var curNorm = Math.max(-1, Math.min(1, curVal / yMax));
+    var curX = cx + frac * (W - 2);
+    var curY = midY - curNorm * (H * 0.4);
+    ctx.fillStyle = colors[mode];
+    ctx.beginPath(); ctx.arc(curX, curY, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function draw() {
+    var w = canvas._w, h = canvas._h;
+    ctx.clearRect(0, 0, w, h);
+    if (w < 20 || h < 20) return;
+
+    var split = Math.min(0.42, 340 / w);
+    var leftW = w * split;
+    var cx = leftW / 2, cy = h / 2;
+    var R = Math.min(leftW, h) * 0.32;
+
+    drawVectorDiagram(cx, cy, R, params.A, params.w, params.phi, MODES[mode].k);
+
+    var waveX = leftW + 6;
+    drawWave(waveX, cy, w - waveX - 8, h);
+  }
+
+  function loop(now) {
+    var dt = (now - last) / 1000;
+    last = now;
+    t += dt;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  renderPages();
+})();
+</script>
+</body>
+</html>

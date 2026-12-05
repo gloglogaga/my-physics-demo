@@ -593,6 +593,7 @@ input[type="range"]::-moz-range-thumb {
       params[param] = v;
       display.textContent = fmt(v);
       setFill(input);
+      if (param === "phi") { t = 0; }   // 改变初相位：动画从头开始重画
       triggerParamVoice(param);
     };
   }
@@ -613,19 +614,22 @@ input[type="range"]::-moz-range-thumb {
       name: "位移 · Displacement",
       html: 'x(t) = <span class="gold">A</span>·cos(<span class="violet">ω</span>t + <span class="gold">φ</span>)',
       note: "旋转矢量在坐标轴上的投影即位移。拖动滑块，观察曲线与旋转矢量的实时变化。",
-      k: 0
+      k: 0,
+      yMax: 2.0
     },
     vel: {
       name: "速度 · Velocity",
       html: 'v(t) = −<span class="gold">A</span><span class="violet">ω</span>·sin(<span class="violet">ω</span>t + <span class="gold">φ</span>)',
       note: "速度是位移的一阶导数，相位超前位移 π/2，幅值变为 Aω。",
-      k: 1
+      k: 1,
+      yMax: 4.0
     },
     acc: {
       name: "加速度 · Acceleration",
       html: 'a(t) = −<span class="gold">A</span><span class="violet">ω</span>²·cos(<span class="violet">ω</span>t + <span class="gold">φ</span>)',
       note: "加速度是位移的二阶导数，相位与位移相反，幅值变为 Aω²。",
-      k: 2
+      k: 2,
+      yMax: 8.0
     }
   };
   document.querySelectorAll(".tab").forEach(function (tab) {
@@ -659,24 +663,22 @@ input[type="range"]::-moz-range-thumb {
   resize();
 
   function drawVectorDiagram(cx, cy, R, A, w, phi, k) {
-    // 主位移矢量（金色）
     var th = w * t + phi;
-    var RvDisp = R * (A / 2.0);
-    var tipX = cx + RvDisp * Math.cos(th);
-    var tipY = cy - RvDisp * Math.sin(th);
+    var dispLen = R * (A / 2.0);       // 位移振幅，兼作参考圆半径
+    var axis = R * 1.3;                // 坐标轴范围，给 Aω / Aω² 留出空间
 
-    // 参考圆
+    // 参考圆（位移矢量的轨迹圆）
     ctx.strokeStyle = "rgba(164,189,238,0.28)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, dispLen, 0, Math.PI * 2); ctx.stroke();
     // 十字轴
     ctx.strokeStyle = "rgba(164,189,238,0.16)";
     ctx.beginPath();
-    ctx.moveTo(cx - R - 8, cy); ctx.lineTo(cx + R + 8, cy);
-    ctx.moveTo(cx, cy - R - 8); ctx.lineTo(cx, cy + R + 8);
+    ctx.moveTo(cx - axis, cy); ctx.lineTo(cx + axis, cy);
+    ctx.moveTo(cx, cy - axis); ctx.lineTo(cx, cy + axis);
     ctx.stroke();
 
-    function drawPhasor(len, angle, color, width) {
+    function drawPhasor(len, angle, color, width, label) {
       var px = cx + len * Math.cos(angle);
       var py = cy - len * Math.sin(angle);
       ctx.strokeStyle = color;
@@ -689,23 +691,26 @@ input[type="range"]::-moz-range-thumb {
       ctx.strokeStyle = color; ctx.globalAlpha = 0.5;
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, cy); ctx.stroke();
       ctx.globalAlpha = 1; ctx.setLineDash([]);
+      if (label) {
+        ctx.fillStyle = color;
+        ctx.font = "12px sans-serif";
+        ctx.fillText(label, px + 7, py - 7);
+      }
       return px;
     }
 
-    // 根据模式绘制对应矢量
-    var A = params.A, w = params.w, phi = params.phi, k = MODES[mode].k;
     if (k === 0) {
-      drawPhasor(R * (A / 2.0), th, "#ecc264", 2.2);
+      drawPhasor(dispLen, th, "#ecc264", 2.2, "A");
     } else if (k === 1) {
-      // 位移（金色）与速度（青色）相位差 90°
-      drawPhasor(R * (A / 2.0), th, "rgba(236,194,100,0.45)", 1.6);
-      var lenV = R * Math.min(1, (A * w) / (2.0 * 4.0)) * 1.0;
-      drawPhasor(Math.max(6, R * Math.min(1, (A * w) / (2.0 * 4.0))), th + Math.PI / 2, "#63d7ff", 2.2);
+      // 位移（金色）与速度（青色）相位差 90°：|v| = Aω
+      drawPhasor(dispLen, th, "rgba(236,194,100,0.4)", 1.6, "A");
+      var lenV = Math.max(6, Math.min(R * 1.25, R * (A * w) / 2.0));
+      drawPhasor(lenV, th + Math.PI / 2, "#63d7ff", 2.2, "Aω");
     } else {
-      // 位移（金色）与加速度（紫色）相位差 180°
-      drawPhasor(R * (A / 2.0), th, "rgba(236,194,100,0.45)", 1.6);
-      var lenA = R * Math.min(1, (A * w * w) / (2.0 * 16.0));
-      drawPhasor(Math.max(6, R * Math.min(1, (A * w * w) / (2.0 * 16.0))), th + Math.PI, "#a08cff", 2.2);
+      // 位移（金色）与加速度（紫色）相位差 180°：|a| = Aω²
+      drawPhasor(dispLen, th, "rgba(236,194,100,0.4)", 1.6, "A");
+      var lenA = Math.max(6, Math.min(R * 1.25, R * (A * w * w) / 2.0));
+      drawPhasor(lenA, th + Math.PI, "#a08cff", 2.2, "Aω²");
     }
 
     // 中心点
@@ -720,15 +725,12 @@ input[type="range"]::-moz-range-thumb {
   }
 
   function drawWave(cx, cy, W, H) {
-    var A = params.A, w = params.w, phi = params.phi;
-    var k = MODES[mode].k;
-    var amp = A * Math.pow(w, k);
+    var w = params.w;
     var T = (2 * Math.PI) / w;
-    var win = Math.max(3, Math.min(14, 2 * T));
-    var yMax = Math.max(amp, 0.0001) * 1.25;
+    var win = T;                       // 一个周期：左转一周 = 右运动一个周期
+    var yMax = MODES[mode].yMax;       // 固定纵向刻度，让 A、ω 的影响可见
     var midY = cy;
     var N = 240;
-    var step = win / N;
 
     // 网格
     ctx.strokeStyle = "rgba(164,189,238,0.12)";
@@ -736,23 +738,31 @@ input[type="range"]::-moz-range-thumb {
     ctx.beginPath(); ctx.moveTo(cx, midY); ctx.lineTo(cx + W, midY); ctx.stroke();
 
     var colors = { disp: "#ecc264", vel: "#63d7ff", acc: "#a08cff" };
+    var tNow = t;
+    // 渐进绘制：未满一个周期时，从 t=0 向右生长；满一个周期后滚动
+    var tStart = tNow <= win ? 0 : (tNow - win);
+    var frac = Math.min(1, (tNow - tStart) / win);
+    var drawN = Math.max(2, Math.round(N * frac));
+
     ctx.strokeStyle = colors[mode];
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    var tNow = t;
-    for (var i = 0; i <= N; i++) {
-      var tt = tNow - win + (i / N) * win;
+    for (var i = 0; i <= drawN; i++) {
+      var tt = tStart + (i / N) * win;
       var val = valueAt(tt);
       var px = cx + (i / N) * W;
-      var py = midY - (val / yMax) * (H * 0.4);
+      var norm = val / yMax;
+      norm = Math.max(-1, Math.min(1, norm));   // 超出刻度时封顶，避免冲出画面
+      var py = midY - norm * (H * 0.4);
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
 
-    // 当前值点
+    // 当前值点（渐进阶段位于曲线端点，滚动阶段固定右端）
     var curVal = valueAt(tNow);
-    var curX = cx + W - 2;
-    var curY = midY - (curVal / yMax) * (H * 0.4);
+    var curNorm = Math.max(-1, Math.min(1, curVal / yMax));
+    var curX = cx + frac * (W - 2);
+    var curY = midY - curNorm * (H * 0.4);
     ctx.fillStyle = colors[mode];
     ctx.beginPath(); ctx.arc(curX, curY, 4.5, 0, Math.PI * 2); ctx.fill();
   }
@@ -765,7 +775,7 @@ input[type="range"]::-moz-range-thumb {
     var split = Math.min(0.42, 340 / w);
     var leftW = w * split;
     var cx = leftW / 2, cy = h / 2;
-    var R = Math.min(leftW, h) * 0.36;
+    var R = Math.min(leftW, h) * 0.32;
 
     drawVectorDiagram(cx, cy, R, params.A, params.w, params.phi, MODES[mode].k);
 
